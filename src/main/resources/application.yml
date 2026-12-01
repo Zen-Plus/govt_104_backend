@@ -44,9 +44,21 @@ app:
     jwt-expiry-minutes: ${JWT_EXPIRY_MINUTES:480}   # one operator shift
     # AES-256 key (Base64, 32 bytes) used to encrypt third-party credentials at rest.
     crypto-key: ${CRYPTO_KEY:MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=}
-    cors-origins: ${CORS_ORIGINS:http://localhost:5173}
+    cors-origins: ${CORS_ORIGINS:http://localhost:5173,http://localhost:5174}
     login-max-attempts: 5
     login-lock-minutes: 15
+  dialer:
+    # Shared with the Asterisk server (dialer-server/.env). SIP passwords are derived from it.
+    # >= 16 characters, letters/digits:  openssl rand -hex 32
+    secret: ${DIALER_SECRET:}
+    # Extension range handed out to CRM users. Must match EXT_START / EXT_END on the Asterisk server.
+    ext-start: ${DIALER_EXT_START:1000}
+    ext-end: ${DIALER_EXT_END:1999}
+    # Roles that get a softphone (same list as DIALER_ROLES in the frontend AuthContext.jsx).
+    roles: ${DIALER_ROLES:ADMIN,AGENT,SUPERVISOR}
+    # Optional: sent to the browser so the frontend needs no VITE_SIP_* build settings.
+    ws-url: ${DIALER_WS_URL:}
+    domain: ${DIALER_DOMAIN:}
   escalation:
     # How often the escalation engine scans open grievances (cron, IST).
     cron: ${ESCALATION_CRON:0 0 * * * *}

@@ -53,13 +53,14 @@ public class CallService {
         this.grievances = grievances; this.telecom = telecom; this.audit = audit;
     }
 
-    /** Step 1: call lands on the agent (in production the dialer calls this with the ANI). */
+    /** Step 1: create a record for the inbound or outbound SIP attempt. */
     @Transactional
     public StartCallResponse start(StartCallRequest r) {
         CallRecord call = new CallRecord();
         call.setCallRef(LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"))
                 + String.format("%05d", ThreadLocalRandom.current().nextInt(100000)));
         call.setPhone(r.phone());
+        call.setDirection(r.direction());
         call.setPathway(CallPathway.INFORMATION);
         call.setStatus("OPEN");
         currentUserId().ifPresent(call::setAgentId);
@@ -67,6 +68,41 @@ public class CallService {
         audit.record("CALL_START", "Call", call.getCallRef(), null);
         return new StartCallResponse(call.getId(), call.getCallRef(), call.getPhone(), call.getCreatedAt(),
                 r.phone().length() == 10 ? callers.findTop5ByPhoneOrderByCreatedAtDesc(r.phone()) : List.of());
+    }
+
+    @Transactional
+    public Map<String, Object> saveFeedback(Long callId, CallFeedbackRequest r) {
+        CallRecord call = calls.findById(callId).orElseThrow(() -> ApiException.notFound("Call"));
+        if ("ANSWERED".equals(r.outcome()) && (r.notes() == null || r.notes().isBlank()))
+            throw ApiException.bad("Enter what the caller asked and the response given");
+        call.setFeedbackOutcome(r.outcome());
+        call.setFeedbackNotes(r.notes() == null || r.notes().isBlank() ? null : r.notes().trim());
+        call.setFeedbackAt(LocalDateTime.now());
+        if ("OPEN".equals(call.getStatus()) && !"ANSWERED".equals(r.outcome())) closeNow(call);
+        calls.save(call);
+        audit.record("CALL_FEEDBACK", "Call", call.getCallRef(), Map.of("outcome", r.outcome()));
+        return toMap(call);
+    }
+
+    /** Feedback the logged-in agent still owes (last 24 hours), so a page refresh cannot skip the form. */
+    @Transactional(readOnly = true)
+    public Optional<Map<String, Object>> pendingFeedback() {
+        return currentUserId()
+                .flatMap(me -> calls.findFirstByAgentIdAndDirectionIsNotNullAndFeedbackAtIsNullAndCreatedAtAfterOrderByCreatedAtDesc(
+                        me, LocalDateTime.now().minusHours(24)))
+                .map(c -> {
+                    Map<String, Object> m = new HashMap<>();
+                    m.put("callId", c.getId()); m.put("callRef", c.getCallRef()); m.put("phone", c.getPhone());
+                    m.put("callDate", c.getCreatedAt()); m.put("direction", c.getDirection()); m.put("status", c.getStatus());
+                    if (c.getCaller() != null) {
+                        Map<String, Object> k = new HashMap<>();
+                        k.put("id", c.getCaller().getId()); k.put("name", c.getCaller().getName());
+                        k.put("district", c.getCaller().getDistrict()); k.put("block", c.getCaller().getBlock());
+                        k.put("village", c.getCaller().getVillage()); k.put("address", c.getCaller().getAddress());
+                        m.put("caller", k);
+                    }
+                    return m;
+                });
     }
 
     /** Step 2: caller registration "Generate" button. Re-uses the caller if an id is sent. */
@@ -236,6 +272,8 @@ public class CallService {
         m.put("callType", c.getCallType()); m.put("subCallType", c.getSubCallType());
         m.put("queryText", c.getQueryText()); m.put("adviceGiven", c.getAdviceGiven());
         m.put("status", c.getStatus()); m.put("transferredTo", c.getTransferredTo());
+        m.put("direction", c.getDirection()); m.put("feedbackOutcome", c.getFeedbackOutcome());
+        m.put("feedbackNotes", c.getFeedbackNotes()); m.put("feedbackAt", c.getFeedbackAt());
         m.put("closeType", c.getCloseType()); m.put("cdiSatisfied", c.getCdiSatisfied());
         m.put("specialityGroup", c.getSpecialityGroup()); m.put("followUpAt", c.getFollowUpAt());
         m.put("details", c.getDetails() == null ? Map.of() : c.getDetails());

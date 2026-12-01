@@ -39,6 +39,10 @@ public class CallRecord {
     private String transferredTo;
     private String status = "OPEN";           // OPEN, TRANSFERRED, CLOSED
     private String phone;                     // incoming number (ANI)
+    private String direction;                 // INBOUND / OUTBOUND
+    private String feedbackOutcome;           // ANSWERED / NO_ANSWER / REJECTED / BUSY / CANCELLED / FAILED
+    private String feedbackNotes;
+    private LocalDateTime feedbackAt;
     private Long patientId;
     private String subCallType;
     private String closeType;

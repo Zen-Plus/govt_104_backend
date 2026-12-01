@@ -8,17 +8,24 @@ import java.util.Map;
 
 /**
  * Agent console payloads. Flow (matches the UX deck):
- *   1. POST /calls/start            call lands  -> Call ID, Phone, Call Date
+ *   1. POST /calls/start            SIP attempt -> Call ID, Phone, Call Date
  *   2. POST /calls/{id}/caller      "Generate"  -> CallerID (caller registration)
  *   3. POST /patients               "Generate ID" -> Patient ID (patient registration)
  *   4. POST /calls/{id}/complete    call type screen -> Close / Register Complaint / Transfer
+ *   5. POST /calls/{id}/feedback    SIP disconnect -> outcome and agent notes
  */
 public final class CallDtos {
     private CallDtos() {}
 
     public static final String CALL_TYPES = "^(MEDICAL_ADVICE|COUNSELLING|COMPLAINTS|GENERAL_INFORMATION|INVALID|TRANSFER)$";
 
-    public record StartCallRequest(@NotBlank @Pattern(regexp = "^\\d{3,15}$", message = "Invalid phone") String phone) {}
+    public record StartCallRequest(
+            @NotBlank @Pattern(regexp = "^\\d{3,15}$", message = "Invalid phone") String phone,
+            @Pattern(regexp = "^(INBOUND|OUTBOUND)?$") String direction) {}
+
+    public record CallFeedbackRequest(
+            @NotBlank @Pattern(regexp = "^(ANSWERED|NO_ANSWER|REJECTED|BUSY|CANCELLED|FAILED)$") String outcome,
+            @Size(max = 2000) String notes) {}
 
     public record StartCallResponse(Long callId, String callRef, String phone, LocalDateTime callDate,
                                     List<?> previousCallers) {}

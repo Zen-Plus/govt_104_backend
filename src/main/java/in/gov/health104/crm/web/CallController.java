@@ -10,6 +10,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Pattern;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
@@ -20,11 +21,13 @@ import java.util.Map;
 
 /**
  * Agent console, MO/Counsellor screens and follow-ups.
- *  POST /api/calls/start                    call lands -> Call ID
+ *  POST /api/calls/start                    SIP attempt -> Call ID
  *  POST /api/calls/{id}/caller              Caller Registration "Generate" -> CallerID
  *  POST /api/patients                       Patient Registration "Generate ID" -> Patient ID
  *  GET  /api/patients?callerId=             patients of a caller ("Select Search" dropdown)
  *  POST /api/calls/{id}/complete            call-type screen: Close / Transfer / Register Complaint
+ *  POST /api/calls/{id}/feedback            post-call outcome and agent notes
+ *  GET  /api/calls/pending-feedback         feedback the logged-in agent still owes (204 = none)
  *  POST /api/calls/{id}/transfer            conference panel: transfer / conference
  *  GET  /api/calls/{id}                     MO / Counsellor screen data (+ last advice)
  *  POST /api/calls/{id}/close               MO / Counsellor Close or Transfer to EMS
@@ -71,6 +74,18 @@ public class CallController {
     @PostMapping("/calls/{id}/complete")
     @PreAuthorize(DESK)
     public CallResponse complete(@PathVariable Long id, @Valid @RequestBody CompleteCallRequest r) { return service.complete(id, r); }
+
+    @PostMapping("/calls/{id}/feedback")
+    @PreAuthorize(DESK)
+    public Map<String, Object> feedback(@PathVariable Long id, @Valid @RequestBody CallFeedbackRequest r) {
+        return service.saveFeedback(id, r);
+    }
+
+    @GetMapping("/calls/pending-feedback")
+    @PreAuthorize(DESK)
+    public ResponseEntity<Map<String, Object>> pendingFeedback() {
+        return service.pendingFeedback().map(ResponseEntity::ok).orElseGet(() -> ResponseEntity.noContent().build());
+    }
 
     @PostMapping("/calls/{id}/transfer")
     @PreAuthorize("hasAnyRole('ADMIN','AGENT','SUPERVISOR','MEDICAL_OFFICER','COUNSELLOR')")

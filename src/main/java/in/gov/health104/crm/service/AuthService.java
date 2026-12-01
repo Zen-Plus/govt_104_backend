@@ -56,7 +56,8 @@ public class AuthService {
         }
         u.setFailedAttempts(0);
         u.setLockedUntil(null);
-        if (r.extensionNo() != null && !r.extensionNo().isBlank()) u.setExtensionNo(r.extensionNo().trim());
+        // The extension is no longer taken from the login form: anyone could have typed someone else's
+        // extension and received their calls. DialerService assigns it (GET /api/dialer/credentials).
         users.save(u);
         audit.record(u.getUsername(), "LOGIN_SUCCESS", "User", u.getId(), null);
         return new LoginResponse(jwt.issue(u.getUsername(), u.getRole().name()), jwt.getExpiryMinutes(),

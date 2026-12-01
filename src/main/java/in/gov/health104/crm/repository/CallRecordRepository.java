@@ -18,6 +18,10 @@ public interface CallRecordRepository extends JpaRepository<CallRecord, Long> {
             + "AND c.followUpDone = false AND c.followUpAt IS NOT NULL ORDER BY c.followUpAt")
     java.util.List<CallRecord> openFollowUps(@org.springframework.data.repository.query.Param("userId") Long userId);
 
+    /** The agent's newest phone attempt (direction is set only for SIP calls) that still has no feedback. */
+    java.util.Optional<CallRecord> findFirstByAgentIdAndDirectionIsNotNullAndFeedbackAtIsNullAndCreatedAtAfterOrderByCreatedAtDesc(
+            Long agentId, LocalDateTime after);
+
     /** Most recent completed calls of the same caller - "Last Advice Given" panel on the MO screen. */
     java.util.List<CallRecord> findTop5ByCaller_IdAndIdNotOrderByCreatedAtDesc(Long callerId, Long excludeId);
 }

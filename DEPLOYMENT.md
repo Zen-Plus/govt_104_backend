@@ -135,6 +135,10 @@ docker run -d --name frontend --network crm104-net --restart unless-stopped \
 | `CRYPTO_KEY` | yes | 32 random bytes, Base64 |
 | `CORS_ORIGINS` | no | public URL(s) of the frontend, comma-separated |
 | `SEED_USERS`, `SEED_PASSWORD` | no | create demo users (use only for testing) |
+| `DIALER_SECRET` | for the softphone | same value as on the Asterisk server (`dialer-server/.env`). SIP passwords are derived from it |
+| `DIALER_EXT_START`, `DIALER_EXT_END` | no | extension range given to users (default 1000-1999, must match the Asterisk server) |
+| `DIALER_ROLES` | no | roles that get a softphone (default `ADMIN,AGENT,SUPERVISOR`) |
+| `DIALER_WS_URL`, `DIALER_DOMAIN` | no | SIP WebSocket URL and domain sent to the browser (otherwise the frontend's `VITE_SIP_*` build values are used) |
 | `JWT_EXPIRY_MINUTES`, `ESCALATION_CRON`, `JAVA_OPTS` | no | tuning |
 
 **Frontend**
