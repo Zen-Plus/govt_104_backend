@@ -1,0 +1,29 @@
+# Phone server for the 104 CRM dialer. Own folder (/opt/dialer), own project and network.
+name: dialer
+services:
+  asterisk:
+    # Asterisk 23.5.0, the exact image tested with this release
+    image: andrius/asterisk@sha256:9dd770172add68dd06eaf62396d74890b0df427906619c1cf0813afe0c5e4421
+    container_name: asterisk
+    hostname: asterisk            # must start with a letter (needed for browsers)
+    restart: unless-stopped
+    networks:
+      dialer:
+        ipv4_address: 172.30.0.10 # used by rtp.conf
+    ports:
+      - "127.0.0.1:8088:8088"     # WebSocket, reachable only by Apache on this server
+      - "10000-10100:10000-10100/udp"   # call audio, must be open to the internet
+    volumes:
+      - ./asterisk/http.conf:/etc/asterisk/http.conf:ro
+      - ./asterisk/pjsip.conf:/etc/asterisk/pjsip.conf:ro
+      - ./asterisk/pjsip_users.conf:/etc/asterisk/pjsip_users.conf:ro
+      - ./asterisk/extensions.conf:/etc/asterisk/extensions.conf:ro
+      - ./asterisk/rtp.conf:/etc/asterisk/rtp.conf:ro
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+networks:
+  dialer:
+    ipam:
+      config: [{ subnet: 172.30.0.0/24 }]
