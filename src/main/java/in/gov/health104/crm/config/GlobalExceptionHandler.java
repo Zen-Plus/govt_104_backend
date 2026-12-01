@@ -63,6 +63,13 @@ public class GlobalExceptionHandler {
         return body(HttpStatus.CONFLICT, "This record was changed by someone else. Please reload.", null);
     }
 
+    /** Unique / check constraint hit (e.g. two admins creating the same code at once). */
+    @ExceptionHandler(org.springframework.dao.DataIntegrityViolationException.class)
+    public ResponseEntity<Map<String, Object>> integrity(Exception e) {
+        log.warn("Data integrity violation: {}", e.getMessage());
+        return body(HttpStatus.CONFLICT, "This conflicts with existing data (duplicate or invalid quantity). Please reload and try again.", null);
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Map<String, Object>> unexpected(Exception e) {
         String id = UUID.randomUUID().toString().substring(0, 8);
